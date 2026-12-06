@@ -46,15 +46,54 @@ function currentFiber(fiber: Fiber): Fiber {
     : fiber;
 }
 
-// Civitai's ImageDetailCarousel props identify the slideshow without relying on
-// minified component names. Its ancestor context owns the *complete* image list
-// and the site's own filtered, authenticated pagination. No thumbnail scraping.
-export function readCarousel(node: Element): CarouselState | null {
+function nodeFiber(node: Element): Fiber | null {
   const key = Object.keys(node).find((key) => key.startsWith("__reactFiber$"));
   if (!key) return null;
   const raw = (node as unknown as Record<string, unknown>)[key];
   if (!isRecord(raw)) return null;
-  let fiber: Fiber | null | undefined = currentFiber(raw as Fiber);
+  return currentFiber(raw as Fiber);
+}
+
+// The model gallery wraps each post in its own media viewport. Its detail link
+// carries either state.images (single) or dialogImages (post carousel).
+export function readGalleryCard(node: Element): { key: string; state: CarouselState } | null {
+  let images: CivitaiMedia[] | undefined;
+  let loadTail: ((index: number) => void) | undefined;
+  for (let fiber = nodeFiber(node); fiber; fiber = fiber.return ?? null) {
+    const props = fiber.memoizedProps;
+    if (!props) continue;
+    const state = props["state"];
+    const list =
+      props["dialogImages"] ??
+      (props["name"] === "imageDetail" && isRecord(state) ? state["images"] : undefined);
+    if (!images && Array.isArray(list) && list.length && list.every(isMedia)) images = list;
+    if (Array.isArray(props["slides"]) && typeof props["onIndexChange"] === "function")
+      loadTail = props["onIndexChange"] as (index: number) => void;
+    const data = props["data"];
+    if (images && isRecord(data) && Array.isArray(data["images"])) {
+      const first = data["images"][0];
+      if (!isMedia(first) || !images.some((image) => image.id === first.id)) return null;
+      const expected = typeof data["imageCount"] === "number" ? data["imageCount"] : images.length;
+      const count = images.length;
+      return {
+        key: typeof data["postId"] === "number" ? `post-${data["postId"]}` : `image-${first.id}`,
+        state: {
+          images,
+          expectedCount: expected,
+          hasMore: !!loadTail && count < expected,
+          loadMore: () => loadTail?.(count - 1),
+        },
+      };
+    }
+  }
+  return null;
+}
+
+// Civitai's ImageDetailCarousel props identify the slideshow without relying on
+// minified component names. Its ancestor context owns the *complete* image list
+// and the site's own filtered, authenticated pagination. No thumbnail scraping.
+export function readCarousel(node: Element): CarouselState | null {
+  let fiber: Fiber | null | undefined = nodeFiber(node);
   let foundCarousel = false;
   let state: CarouselState | null = null;
   for (let depth = 0; fiber && depth < 100; depth++, fiber = fiber.return) {

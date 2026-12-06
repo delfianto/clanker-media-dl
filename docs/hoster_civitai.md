@@ -1,5 +1,18 @@
 # Civitai
 
+## Select from a model gallery
+
+Scroll to the gallery below the model details. Tick the small box in each card’s
+right-hand action column, beneath **More like this** when present, then click **Download selected**. Each tick selects the whole post,
+including images and videos on other slides. For a lazy carousel, keep the card
+in view while the selection bar says **Loading carousel…**. Once collected, the
+selection survives scrolling the card out of view. Untick a card to remove it,
+or use **Clear** to start over.
+
+The extension queues the selection as one batch, deduplicates media IDs across
+cards, and applies the Civitai folder settings to the combined file count.
+Shift-click **Download selected** to override skip-existing for that batch.
+
 ## Carousel downloads
 
 On `civitai.com` or `civitai.red`, open a reference image to enter the slideshow,

@@ -6,6 +6,8 @@ import { injectHosterStyles, type GalleryCtx } from "../../content/shared/galler
 import { carouselItems, collectCarousel, readCarousel } from "./carousel";
 import { carouselSubfolder, readSelectedModelVariant } from "./folders";
 
+import { modelGallerySelection } from "./selection";
+
 let cleanup: (() => void) | undefined;
 let activeConfig: MDConfig;
 
@@ -46,6 +48,7 @@ export function activate(model: HosterModel, config: MDConfig): void {
   status.setAttribute("role", "status");
   control.append(btn, status);
   const controller = new AbortController();
+  const updateSelection = modelGallerySelection(() => activeConfig, controller.signal);
   let activeNode: Element | null = null;
   let collecting = false;
   let activeJob = "";
@@ -58,6 +61,7 @@ export function activate(model: HosterModel, config: MDConfig): void {
   }
 
   function update(): void {
+    updateSelection();
     // Scan only media nodes; walk their fiber ancestors, never the entire React
     // tree. This also covers slides that render a placeholder before revealing.
     const candidates = document.querySelectorAll("img, video, [class*='embla']");

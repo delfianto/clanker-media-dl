@@ -3,6 +3,7 @@ import {
   carouselItems,
   collectCarousel,
   readCarousel,
+  readGalleryCard,
   type CarouselState,
   type CivitaiMedia,
 } from "../src/hosts/civitai/carousel";
@@ -165,5 +166,55 @@ describe("Civitai carousel", () => {
         controller.signal,
       ),
     ).rejects.toThrow();
+  });
+});
+
+describe("Civitai model gallery cards", () => {
+  function cardNode(...ancestors: Record<string, unknown>[]): Element {
+    const fiber = ancestors.reduceRight<object | null>(
+      (parent, props) => ({
+        memoizedProps: props,
+        return: parent,
+      }),
+      null,
+    );
+    return { __reactFiber$test: fiber } as unknown as Element;
+  }
+
+  it("uses the single-image detail link only within the matching card", () => {
+    const link = { name: "imageDetail", state: { images: [image] } };
+    expect(readGalleryCard(cardNode(link))).toBeNull();
+    expect(readGalleryCard(cardNode(link, { data: { images: [video] } }))).toBeNull();
+    expect(readGalleryCard(cardNode(link, { data: { images: [image] } }))?.state.images).toEqual([
+      image,
+    ]);
+  });
+
+  it("loads the selected post's lazy slides using its own card pagination", async () => {
+    let images = [image];
+    const data = { postId: 25, images: [image], imageCount: 2 };
+    function read() {
+      return readGalleryCard(
+        cardNode(
+          { dialogImages: images },
+          {
+            slides: [],
+            onIndexChange(index: number) {
+              expect(index).toBe(0);
+              images = [image, video];
+            },
+          },
+          { data },
+        ),
+      )!;
+    }
+    expect(read().key).toBe("post-25");
+    expect(
+      await collectCarousel(
+        () => read().state,
+        () => {},
+        new AbortController().signal,
+      ),
+    ).toEqual([image, video]);
   });
 });
