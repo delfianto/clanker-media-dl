@@ -17,8 +17,8 @@
     "webextension-polyfill": "^0.12.0"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.4",
-    "@types/chrome": "^0.3.7",
+    "@types/bun": "^1.4.5",
+    "@types/chrome": "^0.3.10",
     "@types/webextension-polyfill": "^0.12.6",
     "typescript": "^7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
